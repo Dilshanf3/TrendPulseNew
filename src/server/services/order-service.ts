@@ -36,6 +36,10 @@ export async function createOrderFromCart(userId: string | null, guestCartItems:
 
     if (items.length === 0) throw new Error("EMPTY_CART");
 
+    // A product may have been hidden (Draft/Archived) since it was added to the bag.
+    const hidden = items.find((i) => i.product.status !== "PUBLISHED");
+    if (hidden) throw new Error(`UNAVAILABLE:${hidden.product.name}`);
+
     for (const item of items) {
       if (item.variant) {
         const fresh = await tx.productVariant.findUniqueOrThrow({ where: { id: item.variant.id } });

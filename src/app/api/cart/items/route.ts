@@ -22,6 +22,9 @@ export async function POST(req: NextRequest) {
     if (err instanceof Error && err.message === "INSUFFICIENT_STOCK") {
       return NextResponse.json({ error: "Not enough stock available" }, { status: 409 });
     }
+    if (err instanceof Error && err.message === "UNAVAILABLE") {
+      return NextResponse.json({ error: "This item is no longer available" }, { status: 409 });
+    }
     return NextResponse.json({ error: "Could not add to cart" }, { status: 500 });
   }
 }

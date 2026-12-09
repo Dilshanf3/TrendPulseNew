@@ -76,11 +76,15 @@ export async function getOrCreateCart(userId: string) {
 }
 
 export async function addToCart(userId: string, productId: string, variantId: string | null, quantity: number) {
+  const product = await prisma.product.findFirst({ where: { id: productId, status: "PUBLISHED" }, select: { id: true } });
+  if (!product) throw new Error("UNAVAILABLE");
+
   const cart = await getOrCreateCart(userId);
 
   const variant = variantId
-    ? await prisma.productVariant.findUnique({ where: { id: variantId } })
+    ? await prisma.productVariant.findFirst({ where: { id: variantId, productId, isActive: true } })
     : null;
+  if (variantId && !variant) throw new Error("UNAVAILABLE");
 
   if (variant) {
     const available = variant.stock - variant.reservedStock;

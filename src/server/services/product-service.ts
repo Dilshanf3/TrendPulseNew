@@ -115,9 +115,10 @@ export async function getCategoryWithChildren(slug: string) {
   });
 }
 
+/** A published product for its storefront page; drafts and archived products are not found. */
 export async function getProductBySlug(slug: string) {
-  return prisma.product.findUnique({
-    where: { slug },
+  return prisma.product.findFirst({
+    where: { slug, status: "PUBLISHED" },
     include: {
       images: { orderBy: { sortOrder: "asc" } },
       variants: true,
