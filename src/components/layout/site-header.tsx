@@ -10,7 +10,6 @@ import { formatPrice } from "@/lib/utils";
 import { getMainNav } from "@/server/services/navigation";
 import { getPopularProducts } from "@/server/services/storefront-service";
 import { getSeasonalTheme } from "@/lib/seasonal";
-import { ChristmasLights } from "@/components/seasonal/christmas";
 
 const iconLink = "hidden h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-surface-muted sm:flex";
 
@@ -48,7 +47,6 @@ export async function SiteHeader() {
             <CartButton />
           </div>
         </div>
-        {christmas && <ChristmasLights />}
       </header>
     </>
   );

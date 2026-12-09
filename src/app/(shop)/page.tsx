@@ -5,7 +5,6 @@ import { CategoryGrid } from "@/components/home/category-grid";
 import { ProductRail } from "@/components/home/product-rail";
 import { SaleBanner } from "@/components/home/sale-banner";
 import { getSeasonalTheme } from "@/lib/seasonal";
-import { ChristmasTree } from "@/components/seasonal/christmas";
 
 export default async function HomePage() {
   const christmas = getSeasonalTheme() === "christmas";
@@ -23,7 +22,7 @@ export default async function HomePage() {
         {...hero}
         showSaleLink={sale.count > 0}
         eyebrow={christmas ? "🎄 Christmas edit · Gift-ready picks" : undefined}
-        decoration={christmas ? <ChristmasTree className="h-auto w-full drop-shadow-sm" /> : undefined}
+        backdrop={christmas ? { url: "/images/seasonal/christmas-tree.jpg", alt: "Christmas tree decorated with gold and red ornaments and wrapped gifts" } : undefined}
       />
       <CategoryGrid categories={categories} />
       <ProductRail title="New arrivals" subtitle="Just landed" href="/new-in" products={newArrivals} />
