@@ -30,7 +30,8 @@ export default async function AdminOrdersPage() {
             {orders.map((order) => (
               <tr key={order.id} className="border-b border-admin-border">
                 <td className="p-3 font-medium text-admin-text">#{order.orderNumber}</td>
-                <td className="p-3 text-admin-text-muted">{order.user?.name ?? order.guestEmail ?? "Guest"}</td>
+                <td className="p-3 text-admin-text-muted">{order.user?.name ?? order.shippingAddress?.fullName ?? order.guestEmail ?? "Guest"}
+                  {order.shippingAddress?.phone && <span className="block text-xs">{order.shippingAddress.phone}</span>}</td>
                 <td className="p-3 text-admin-text-muted">{order.items.length}</td>
                 <td className="p-3 font-semibold text-admin-text">{formatPrice(Number(order.total))}</td>
                 <td className="p-3 text-admin-text-muted">{order.paymentMethod} · {order.paymentStatus}</td>

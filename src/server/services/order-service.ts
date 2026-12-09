@@ -23,8 +23,13 @@ export async function createOrderFromCart(userId: string | null, guestCartItems:
         ).map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity, product: i.product, variant: i.variant }))
       : await Promise.all(
           guestCartItems.map(async (i) => {
-            const product = await tx.product.findUniqueOrThrow({ where: { id: i.productId } });
-            const variant = i.variantId ? await tx.productVariant.findUnique({ where: { id: i.variantId } }) : null;
+            const product = await tx.product.findUnique({ where: { id: i.productId } });
+            const variant = i.variantId
+              ? await tx.productVariant.findFirst({ where: { id: i.variantId, productId: i.productId, isActive: true } })
+              : null;
+            if (!product || product.status !== "PUBLISHED" || (i.variantId && !variant)) {
+              throw new Error(`UNAVAILABLE:${product?.name ?? "an item in your bag"}`);
+            }
             return { ...i, product, variant };
           })
         );

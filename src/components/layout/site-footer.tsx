@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Banknote, RotateCcw, Truck } from "lucide-react";
+import { Banknote, MessageCircle, Phone, RotateCcw, Truck } from "lucide-react";
+import { STORE_PHONE, formatPhone, telLink, whatsappLink } from "@/lib/contact";
 import { Logo } from "./logo";
 import { ACCOUNT_LINKS, SITE } from "@/config/site";
 import { getMainNav } from "@/server/services/navigation";
@@ -34,11 +35,28 @@ export async function SiteFooter() {
         ))}
       </div>
 
-      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2">
           <Logo />
           <p className="mt-3 max-w-xs text-sm text-muted">{SITE.description}</p>
         </div>
+        {STORE_PHONE && (
+          <div>
+            <h3 className="mb-4 text-sm font-medium">Contact</h3>
+            <ul className="flex flex-col gap-2.5 text-sm text-muted">
+              <li>
+                <a href={telLink(STORE_PHONE)} className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
+                  <Phone className="h-4 w-4" /> {formatPhone(STORE_PHONE)}
+                </a>
+              </li>
+              <li>
+                <a href={whatsappLink(STORE_PHONE)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
+                  <MessageCircle className="h-4 w-4" /> WhatsApp us
+                </a>
+              </li>
+            </ul>
+          </div>
+        )}
         {columns.map((col) => (
           <div key={col.title}>
             <h3 className="mb-4 text-sm font-medium">{col.title}</h3>

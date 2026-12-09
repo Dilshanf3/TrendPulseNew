@@ -1,5 +1,47 @@
 import { prisma } from "@/lib/db/prisma";
 import { getUnitPrice } from "@/lib/pricing";
+import { FALLBACK_IMAGE } from "@/lib/image-pool";
+import type { GuestCartLine } from "@/lib/validations/cart";
+import type { CartItemData } from "@/types";
+
+/** Stable id for a guest bag line (guests have no CartItem rows). */
+export const guestLineId = (productId: string, variantId: string | null) => `${productId}:${variantId ?? "-"}`;
+
+/**
+ * Turns a signed-out shopper's bag (kept in their browser) into priced lines from the database.
+ * Prices, names and stock always come from the server; lines for products that are no longer
+ * available are dropped.
+ */
+export async function resolveGuestCart(lines: GuestCartLine[]): Promise<CartItemData[]> {
+  if (lines.length === 0) return [];
+  const products = await prisma.product.findMany({
+    where: { id: { in: [...new Set(lines.map((l) => l.productId))] }, status: "PUBLISHED" },
+    include: { images: { orderBy: { sortOrder: "asc" }, take: 1 }, variants: { where: { isActive: true } } },
+  });
+  const byId = new Map(products.map((p) => [p.id, p]));
+
+  return lines.flatMap((line) => {
+    const product = byId.get(line.productId);
+    if (!product) return [];
+    const variant = line.variantId ? product.variants.find((v) => v.id === line.variantId) : null;
+    if (line.variantId && !variant) return [];
+    return [
+      {
+        id: guestLineId(line.productId, line.variantId),
+        productId: product.id,
+        variantId: variant?.id ?? null,
+        productName: product.name,
+        slug: product.slug,
+        image: product.images[0]?.url ?? FALLBACK_IMAGE,
+        color: variant?.color ?? null,
+        size: variant?.size ?? null,
+        price: getUnitPrice(product, variant),
+        quantity: line.quantity,
+        stock: variant ? variant.stock - variant.reservedStock : 999,
+      },
+    ];
+  });
+}
 
 export async function getOrCreateCart(userId: string) {
   let cart = await prisma.cart.findUnique({

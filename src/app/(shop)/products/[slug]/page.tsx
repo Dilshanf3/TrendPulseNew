@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ChevronDown, ChevronRight, RotateCcw, Truck } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageCircle, RotateCcw, Truck } from "lucide-react";
+import { STORE_PHONE, whatsappLink } from "@/lib/contact";
 import { getProductBySlug, getRelatedProducts } from "@/server/services/product-service";
 import { getSavedProductIds } from "@/server/services/wishlist-service";
 import { ImageGallery } from "@/components/product/image-gallery";
@@ -139,6 +140,22 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 <RotateCcw className="h-5 w-5 shrink-0" />
                 <span>Free returns within 30 days of delivery.</span>
               </li>
+              {STORE_PHONE && (
+                <li className="flex gap-3">
+                  <MessageCircle className="h-5 w-5 shrink-0" />
+                  <span>
+                    Questions about this item?{" "}
+                    <a
+                      href={whatsappLink(STORE_PHONE, `Hi TrendPulse! I have a question about ${product.name}.`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium underline underline-offset-2"
+                    >
+                      WhatsApp us
+                    </a>
+                  </span>
+                </li>
+              )}
             </ul>
 
             <div className="mt-8 divide-y divide-border border-y border-border">

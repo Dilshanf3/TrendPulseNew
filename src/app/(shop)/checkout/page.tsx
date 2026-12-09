@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Lock, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Lock, MessageCircle, ShoppingBag } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,11 +15,12 @@ import { SummaryRows } from "@/components/cart/order-summary";
 import { useCart } from "@/hooks/use-cart";
 import { cn, formatPrice } from "@/lib/utils";
 import { SHIPPING_METHODS, getShippingFee, type ShippingMethod } from "@/lib/pricing";
+import { STORE_PHONE, formatPhone, telLink, whatsappLink } from "@/lib/contact";
 
 const FIELDS = {
   contact: [
-    { id: "guestEmail", label: "Email", type: "email", autoComplete: "email" },
-    { id: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
+    { id: "phone", label: "Mobile number", type: "tel", autoComplete: "tel", placeholder: "077 123 4567" },
+    { id: "guestEmail", label: "Email (optional)", type: "email", autoComplete: "email", optional: true },
   ],
   address: [
     { id: "fullName", label: "Full name", autoComplete: "name", wide: true },
@@ -27,7 +28,7 @@ const FIELDS = {
     { id: "line2", label: "Apartment, suite, etc. (optional)", autoComplete: "address-line2", wide: true, optional: true },
     { id: "city", label: "City", autoComplete: "address-level2" },
     { id: "state", label: "Province", autoComplete: "address-level1" },
-    { id: "postalCode", label: "Postal code", autoComplete: "postal-code" },
+    { id: "postalCode", label: "Postal code (optional)", autoComplete: "postal-code", optional: true },
     { id: "country", label: "Country", autoComplete: "country-name" },
   ],
 } as const;
@@ -50,10 +51,10 @@ function Section({ step, title, children }: { step: number; title: string; child
 }
 
 export default function CheckoutPage() {
-  const router = useRouter();
   const { data: session } = useSession();
-  const { items, subtotal, status, load } = useCart();
+  const { items, subtotal, status, mode, load, guestLines, clear } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
 
   const [fields, setFields] = useState<Record<FieldId, string>>({
     guestEmail: "",
@@ -89,19 +90,29 @@ export default function CheckoutPage() {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, shippingMethod, paymentMethod: "COD" }),
+        body: JSON.stringify({
+          ...fields,
+          shippingMethod,
+          paymentMethod: "COD",
+          // Guests send the bag from this browser; signed-in shoppers check out their saved bag.
+          items: mode === "guest" ? guestLines() : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error ?? "Could not place order");
         return;
       }
-      await load();
-      router.push(`/account/orders?success=${data.orderNumber}`);
+      setPlaced({ ...data, name: fields.fullName.trim().split(" ")[0] });
+      if (mode === "guest") clear();
+      else await load();
+      window.scrollTo({ top: 0 });
     } finally {
       setIsSubmitting(false);
     }
   }
+
+  if (placed) return <OrderPlaced order={placed} signedIn={mode === "user"} />;
 
   if (status !== "ready") {
     return (
@@ -131,6 +142,7 @@ export default function CheckoutPage() {
         id={f.id}
         type={"type" in f ? f.type : "text"}
         autoComplete={f.autoComplete}
+        placeholder={"placeholder" in f ? f.placeholder : undefined}
         required={!("optional" in f)}
         value={fields[f.id]}
         onChange={(e) => setFields((prev) => ({ ...prev, [f.id]: e.target.value }))}
@@ -230,8 +242,83 @@ export default function CheckoutPage() {
           <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
             <Lock className="h-3 w-3" /> Your details are sent securely
           </p>
+          {STORE_PHONE && (
+            <p className="mt-4 border-t border-border pt-4 text-center text-xs text-muted">
+              Questions? Call{" "}
+              <a href={telLink(STORE_PHONE)} className="font-medium text-foreground underline underline-offset-2">
+                {formatPhone(STORE_PHONE)}
+              </a>{" "}
+              or{" "}
+              <a href={whatsappLink(STORE_PHONE)} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-2">
+                WhatsApp us
+              </a>
+            </p>
+          )}
         </aside>
       </form>
+    </div>
+  );
+}
+
+type PlacedOrder = {
+  orderNumber: string;
+  total: number;
+  name: string;
+  items: { name: string; variant: string | null; quantity: number; price: number }[];
+};
+
+function OrderPlaced({ order, signedIn }: { order: PlacedOrder; signedIn: boolean }) {
+  const delivery = order.total - order.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const message = [
+    `Hi TrendPulse! I just placed order ${order.orderNumber}.`,
+    ...order.items.map((i) => `• ${i.quantity} × ${i.name}${i.variant ? ` (${i.variant})` : ""}`),
+    `Total: ${formatPrice(order.total)}`,
+  ].join("\n");
+
+  return (
+    <div className="container-page max-w-xl py-14 text-center sm:py-20">
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+        <CheckCircle2 className="h-8 w-8" />
+      </span>
+      <h1 className="mt-6 font-display text-3xl sm:text-4xl">Thank you{order.name ? `, ${order.name}` : ""}!</h1>
+      <p className="mt-3 text-muted">
+        Your order <span className="font-medium text-foreground">#{order.orderNumber}</span> has been placed. We&apos;ll call you to
+        confirm delivery. You pay in cash when it arrives.
+      </p>
+
+      <ul className="mt-8 divide-y divide-border rounded-2xl border border-border bg-surface text-left text-sm">
+        {order.items.map((i, idx) => (
+          <li key={idx} className="flex justify-between gap-4 p-4">
+            <span>
+              {i.quantity} × {i.name}
+              {i.variant && <span className="block text-xs text-muted">{i.variant}</span>}
+            </span>
+            <span className="tabular-nums">{formatPrice(i.price * i.quantity)}</span>
+          </li>
+        ))}
+        <li className="flex justify-between p-4 text-muted">
+          <span>Delivery</span>
+          <span className="tabular-nums">{delivery === 0 ? "Free" : formatPrice(delivery)}</span>
+        </li>
+        <li className="flex justify-between p-4 font-semibold">
+          <span>Total</span>
+          <span className="tabular-nums">{formatPrice(order.total)}</span>
+        </li>
+      </ul>
+
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+        {STORE_PHONE && (
+          <Button asChild size="lg" className="bg-[#25D366] text-white hover:bg-[#1ebe5b]">
+            <a href={whatsappLink(STORE_PHONE, message)} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="h-5 w-5" /> Send order on WhatsApp
+            </a>
+          </Button>
+        )}
+        <Button asChild size="lg" variant="outline">
+          <Link href={signedIn ? "/account/orders" : "/"}>{signedIn ? "View my orders" : "Continue shopping"}</Link>
+        </Button>
+      </div>
+      <p className="mt-4 text-xs text-muted">Please save your order number for reference.</p>
     </div>
   );
 }

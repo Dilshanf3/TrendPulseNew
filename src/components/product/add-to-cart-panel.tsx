@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { WishlistButton } from "@/components/catalog/wishlist-button";
 import { VariantSelector, optionLabel } from "./variant-selector";
-import { SignInRequiredError, useCart } from "@/hooks/use-cart";
+import { useCart } from "@/hooks/use-cart";
 
 export type PlainVariant = {
   id: string;
@@ -28,7 +28,6 @@ export function AddToCartPanel({
   saved: boolean;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const addItem = useCart((s) => s.addItem);
   const setCartOpen = useCart((s) => s.setOpen);
 
@@ -55,10 +54,6 @@ export function AddToCartPanel({
         setCartOpen(true);
       }
     } catch (err) {
-      if (err instanceof SignInRequiredError) {
-        router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
-        return;
-      }
       toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setPendingAction(null);

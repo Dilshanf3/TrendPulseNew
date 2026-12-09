@@ -7,7 +7,8 @@ import { getUnitPrice } from "@/lib/pricing";
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ items: [] });
+    // Signed-out shoppers keep their bag in the browser (see /api/cart/resolve).
+    return NextResponse.json({ items: [], signedIn: false });
   }
 
   const cart = await getOrCreateCart(session.user.id);
@@ -29,5 +30,5 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json({ items });
+  return NextResponse.json({ items, signedIn: true });
 }
