@@ -140,9 +140,39 @@ body {
   50% { opacity: 0.35; box-shadow: none; }
 }
 
+.seasonal-ornament {
+  animation: seasonal-twinkle 2.2s ease-in-out infinite;
+}
+.seasonal-star,
+.seasonal-star-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seasonal-star 2.8s ease-in-out infinite;
+}
+@keyframes seasonal-star {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: 0.8; }
+}
+.seasonal-gift {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: seasonal-hop 2.7s ease-in-out infinite;
+}
+@keyframes seasonal-hop {
+  0%, 70%, 100% { transform: translateY(0) rotate(0deg); }
+  78% { transform: translateY(-6px) rotate(-3deg); }
+  86% { transform: translateY(0) rotate(2deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seasonal-snow {
     display: none;
+  }
+  .seasonal-ornament,
+  .seasonal-star,
+  .seasonal-star-glow,
+  .seasonal-gift {
+    animation: none;
   }
 }
 

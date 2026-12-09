@@ -5,8 +5,10 @@ import { CategoryGrid } from "@/components/home/category-grid";
 import { ProductRail } from "@/components/home/product-rail";
 import { SaleBanner } from "@/components/home/sale-banner";
 import { getSeasonalTheme } from "@/lib/seasonal";
+import { ChristmasTree } from "@/components/seasonal/christmas";
 
 export default async function HomePage() {
+  const christmas = getSeasonalTheme() === "christmas";
   const [hero, categories, sale, newArrivals, bestSellers] = await Promise.all([
     getHeroContent(),
     getShopCategories(),
@@ -20,7 +22,8 @@ export default async function HomePage() {
       <Hero
         {...hero}
         showSaleLink={sale.count > 0}
-        eyebrow={getSeasonalTheme() === "christmas" ? "🎄 Christmas edit · Gift-ready picks" : undefined}
+        eyebrow={christmas ? "🎄 Christmas edit · Gift-ready picks" : undefined}
+        decoration={christmas ? <ChristmasTree className="h-auto w-full drop-shadow-sm" /> : undefined}
       />
       <CategoryGrid categories={categories} />
       <ProductRail title="New arrivals" subtitle="Just landed" href="/new-in" products={newArrivals} />

@@ -10,15 +10,18 @@ type HeroProps = {
   showSaleLink: boolean;
   /** Small line above the headline, e.g. a seasonal message. */
   eyebrow?: string;
+  /** Optional decoration shown in the empty space beside the buttons (large screens only). */
+  decoration?: React.ReactNode;
 };
 
 /** Uses the active HERO banner from admin when there is one; otherwise brand copy over product photos. */
-export function Hero({ title, subtitle, link, images, showSaleLink, eyebrow = "New season collection" }: HeroProps) {
+export function Hero({ title, subtitle, link, images, showSaleLink, eyebrow = "New season collection", decoration }: HeroProps) {
   const [main, secondary] = images;
 
   return (
     <section className="container-page grid items-center gap-10 pb-16 pt-8 sm:pt-12 lg:grid-cols-2 lg:gap-16 lg:pb-24">
-      <div className="order-2 lg:order-1">
+      <div className="relative order-2 lg:order-1">
+        {decoration && <div className="pointer-events-none absolute -bottom-28 right-0 hidden w-44 xl:block">{decoration}</div>}
         <p className="mb-4 text-sm font-medium text-accent-strong">{eyebrow}</p>
         <h1 className="font-display text-[2.75rem] leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
           {title ?? (
