@@ -6,19 +6,24 @@
 
 export const STORE_PHONE = process.env.NEXT_PUBLIC_STORE_PHONE?.trim() || null;
 
-/** "+94772918753" → "+94 77 291 8753" */
-export function formatPhone(phone: string) {
+/** Digits in international form: "071 658 2639" or "+94716582639" → "94716582639" (Sri Lankan default). */
+function internationalDigits(phone: string) {
   const digits = phone.replace(/\D/g, "");
-  const m = digits.match(/^94(\d{2})(\d{3})(\d{4})$/);
+  return digits.startsWith("0") ? `94${digits.slice(1)}` : digits;
+}
+
+/** "+94772918753" or "0772918753" → "+94 77 291 8753" */
+export function formatPhone(phone: string) {
+  const m = internationalDigits(phone).match(/^94(\d{2})(\d{3})(\d{4})$/);
   return m ? `+94 ${m[1]} ${m[2]} ${m[3]}` : phone;
 }
 
 export function telLink(phone: string) {
-  return `tel:+${phone.replace(/\D/g, "")}`;
+  return `tel:+${internationalDigits(phone)}`;
 }
 
 /** WhatsApp click-to-chat link, optionally with a pre-filled message. */
 export function whatsappLink(phone: string, text?: string) {
-  const base = `https://wa.me/${phone.replace(/\D/g, "")}`;
+  const base = `https://wa.me/${internationalDigits(phone)}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }

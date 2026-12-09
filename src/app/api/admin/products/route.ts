@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { productSchema } from "@/lib/validations/product";
+import { ProductSaveError, saveProduct } from "@/server/services/admin-product-service";
 
 async function requireAdmin() {
   const session = await auth();
@@ -26,22 +27,16 @@ export async function POST(req: NextRequest) {
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json().catch(() => null);
-  const parsed = productSchema.safeParse(body);
+  const parsed = productSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid data" }, { status: 400 });
   }
 
-  const { images, variants, tagIds, ...rest } = parsed.data;
-
-  const product = await prisma.product.create({
-    data: {
-      ...rest,
-      images: { create: images.map((img, i) => ({ ...img, sortOrder: i })) },
-      variants: { create: variants },
-      tags: { create: tagIds.map((tagId) => ({ tagId })) },
-    },
-  });
-
-  return NextResponse.json({ product }, { status: 201 });
+  try {
+    const product = await saveProduct(null, parsed.data);
+    return NextResponse.json({ product }, { status: 201 });
+  } catch (err) {
+    if (err instanceof ProductSaveError) return NextResponse.json({ error: err.message }, { status: 409 });
+    throw err;
+  }
 }
