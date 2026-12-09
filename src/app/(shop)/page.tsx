@@ -4,6 +4,7 @@ import { Hero } from "@/components/home/hero";
 import { CategoryGrid } from "@/components/home/category-grid";
 import { ProductRail } from "@/components/home/product-rail";
 import { SaleBanner } from "@/components/home/sale-banner";
+import { getSeasonalTheme } from "@/lib/seasonal";
 
 export default async function HomePage() {
   const [hero, categories, sale, newArrivals, bestSellers] = await Promise.all([
@@ -16,7 +17,11 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero {...hero} showSaleLink={sale.count > 0} />
+      <Hero
+        {...hero}
+        showSaleLink={sale.count > 0}
+        eyebrow={getSeasonalTheme() === "christmas" ? "🎄 Christmas edit · Gift-ready picks" : undefined}
+      />
       <CategoryGrid categories={categories} />
       <ProductRail title="New arrivals" subtitle="Just landed" href="/new-in" products={newArrivals} />
       {sale.count > 0 && <SaleBanner maxDiscount={sale.maxDiscount} image={sale.image} />}

@@ -117,6 +117,35 @@ body {
   color: var(--primary-foreground);
 }
 
+/* ---------- Seasonal (Christmas) decorations — see src/lib/seasonal.ts ---------- */
+.seasonal-flake {
+  position: absolute;
+  top: -24px;
+  line-height: 1;
+  animation-name: seasonal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes seasonal-fall {
+  from { transform: translate3d(0, -24px, 0) rotate(0deg); }
+  to { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(240deg); }
+}
+.seasonal-bulb {
+  animation: seasonal-twinkle 2.4s ease-in-out infinite;
+  box-shadow: 0 0 6px 1px currentColor;
+}
+@keyframes seasonal-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-snow {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
