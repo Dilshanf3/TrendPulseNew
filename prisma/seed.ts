@@ -13,36 +13,35 @@ const CATEGORY_TREE: Record<string, string[]> = {
 };
 
 /**
- * Idempotent and non-destructive: creates the default accounts, category tree and coupon if
+ * Idempotent and non-destructive: creates the admin account, category tree and coupon if
  * missing. Products are not seeded — they live in the database and are managed through the admin
  * portal. Never deletes or overwrites data, so it is safe to re-run against a live database.
+ *
+ * No passwords live in code. To create the first admin, pass them in when seeding:
+ *   SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='a-long-unique-password' npm run db:seed
+ * An existing admin's password is never changed by the seed.
  */
 async function main() {
   console.log("Seeding TrendPulse database...");
 
-  const adminPassword = await bcrypt.hash("Admin123!", 10);
-  await prisma.user.upsert({
-    where: { email: "admin@trendpulse.com" },
-    update: {},
-    create: {
-      email: "admin@trendpulse.com",
-      name: "TrendPulse Admin",
-      password: adminPassword,
-      role: "SUPER_ADMIN",
-    },
-  });
-
-  const customerPassword = await bcrypt.hash("Customer123!", 10);
-  await prisma.user.upsert({
-    where: { email: "customer@trendpulse.com" },
-    update: {},
-    create: {
-      email: "customer@trendpulse.com",
-      name: "Jamie Rivera",
-      password: customerPassword,
-      role: "CUSTOMER",
-    },
-  });
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (adminEmail && adminPassword) {
+    if (adminPassword.length < 12) throw new Error("SEED_ADMIN_PASSWORD must be at least 12 characters");
+    await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: {},
+      create: {
+        email: adminEmail,
+        name: "TrendPulse Admin",
+        password: await bcrypt.hash(adminPassword, 12),
+        role: "SUPER_ADMIN",
+      },
+    });
+    console.log(`Admin account ensured: ${adminEmail}`);
+  } else {
+    console.log("Skipping admin account (set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD to create one).");
+  }
 
   for (const [parentName, children] of Object.entries(CATEGORY_TREE)) {
     const parent = await prisma.category.upsert({
@@ -84,8 +83,6 @@ async function main() {
   });
 
   console.log("Seed complete.");
-  console.log("Admin login: admin@trendpulse.com / Admin123!");
-  console.log("Customer login: customer@trendpulse.com / Customer123!");
 }
 
 main()
