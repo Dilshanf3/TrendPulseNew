@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Template with placeholder values only (no secrets)
+!.env.example
