@@ -27,9 +27,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
   description: SITE.description,
-  icons: {
-    icon: "/images/logo.jpg",
-  },
+  // Browser-tab icon: src/app/icon.png (the TP monogram)
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
